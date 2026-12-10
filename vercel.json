@@ -1,0 +1,11 @@
+{
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "Permissions-Policy", "value": "camera=(self)" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" }
+    ]},
+    { "source": "/(targets.mind|a-creation-logo.glb|a-creation-emblem.png)", "headers": [
+      { "key": "Cache-Control", "value": "public, max-age=86400" }
+    ]}
+  ]
+}

@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>A Creation | AR card</title>
+  <script>window.__t={};window.__mark=function(k){if(!(k in __t))__t[k]=Math.round(performance.now());};
+    /* Ask for the camera before the AR libraries download, and show its picture straight away; the tracker takes over this same stream when it is ready. */
+    window.__earlyCam=null;
+    (function(){try{
+      if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+      const r=new URLSearchParams(location.search).get('res');
+      const size=r==='1080'?{width:{ideal:1920},height:{ideal:1080}}:r==='720'?{width:{ideal:1280},height:{ideal:720}}:{};
+      try{navigator.permissions.query({name:'camera'}).then(function(p){window.__camPerm=p.state;},function(){});}catch(e){}
+      __mark('camAsk');
+      window.__earlyCam=navigator.mediaDevices.getUserMedia({audio:false,video:Object.assign({facingMode:{ideal:'environment'}},size)}).then(function(s){
+        __mark('camGranted');window.__earlyCamGranted=true;
+        const v=document.createElement('video');v.id='cam-preview';v.muted=true;v.playsInline=true;v.autoplay=true;v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');
+        v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;background:#0b0b0c';
+        v.srcObject=s;(document.body||document.documentElement).appendChild(v);v.play().catch(function(){});
+        v.addEventListener('playing',function(){__mark('preview');},{once:true});
+        return s;
+      },function(e){window.__earlyCamError=e;return null;});
+    }catch(e){}})();
+  </script>
+  <link rel="preload" href="./targets.mind" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="./a-creation-logo.glb" as="fetch" crossorigin="anonymous">
+  <link rel="preconnect" href="https://aframe.io">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script>__mark('libs');</script>
+  <style>
+    :root{
+      --ink:#17140e;--navy:#1a1712;--node:#c9a84c;--cyan:#e9c46a;--mist:#f6efdc;--gold:#c9a84c;--gold-hi:#f3d98b;
+      --font:"Poppins","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+      --safe-t:max(10px,env(safe-area-inset-top));--safe-b:max(12px,env(safe-area-inset-bottom));
+      --safe-l:max(10px,env(safe-area-inset-left));--safe-r:max(10px,env(safe-area-inset-right));
+      font-family:var(--font);
+    }
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#0b0b0c;color:#fff;font-family:var(--font);
+      touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+    ::selection{background:rgba(201,168,76,.4);color:#fff}
+    [hidden]{display:none!important}
+    body>video{z-index:0!important;pointer-events:none}
+    a-scene{position:fixed;inset:0;z-index:1;background:transparent!important}
+    a-scene canvas{background:transparent!important}
+    .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+    /* one instruction line at the top; fades away once the visitor is using the hologram */
+    #status{position:fixed;z-index:8;top:var(--safe-t);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - var(--safe-l) - var(--safe-r));
+      padding:10px 18px;border-radius:999px;background:rgba(30,29,32,.5);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.2);color:#fff;font:500 14px/1.25 var(--font);
+      text-align:center;text-wrap:balance;box-shadow:0 8px 24px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.18);pointer-events:none;transition:opacity .5s ease}
+    #status.quiet{opacity:0}
+
+    #scan-guide{position:fixed;z-index:5;left:50%;top:44%;width:min(70vw,420px,calc(58dvh*1.75));aspect-ratio:1.75;transform:translate(-50%,-50%);pointer-events:none;animation:scan-pulse 2.4s ease-in-out infinite}
+    #scan-guide i{position:absolute;width:30px;height:30px;border:0 solid #fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+    #scan-guide i:nth-child(1){top:0;left:0;border-top-width:3px;border-left-width:3px;border-top-left-radius:10px}
+    #scan-guide i:nth-child(2){top:0;right:0;border-top-width:3px;border-right-width:3px;border-top-right-radius:10px}
+    #scan-guide i:nth-child(3){bottom:0;left:0;border-bottom-width:3px;border-left-width:3px;border-bottom-left-radius:10px}
+    #scan-guide i:nth-child(4){bottom:0;right:0;border-bottom-width:3px;border-right-width:3px;border-bottom-right-radius:10px}
+    @keyframes scan-pulse{0%,100%{opacity:.95}50%{opacity:.5}}
+    #scan-tip{position:fixed;z-index:6;left:50%;bottom:var(--safe-b);transform:translateX(-50%);width:min(360px,calc(100vw - var(--safe-l) - var(--safe-r)));margin:0;
+      padding:12px 16px;border-radius:14px;background:#fff;color:var(--ink);font:500 14.5px/1.4 var(--font);box-shadow:0 8px 28px rgba(0,0,0,.4)}
+
+    #turn-hint{position:fixed;z-index:7;left:50%;bottom:calc(var(--safe-b) + 86px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+      padding:10px 18px;border-radius:999px;background:rgba(30,29,32,.5);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.2);
+      box-shadow:0 8px 24px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.18);
+      color:#f2f5fa;font:400 15px/1 var(--font);white-space:nowrap;pointer-events:none;transition:opacity .5s ease}
+    #turn-hint .ic{color:#f3d98b;animation:nudge 1.6s ease-in-out infinite}
+    #turn-hint .ic:last-child{animation-direction:reverse}
+    @keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
+    #turn-hint.gone{opacity:0}
+    @media (orientation:landscape) and (max-height:520px){#turn-hint{left:var(--safe-l);transform:none;bottom:calc(var(--safe-b) + 14px)}}
+    /* contact actions: fixed buttons in the thumb zone, so they never drift with tracking */
+    #contact-bar{position:fixed;z-index:8;left:50%;bottom:calc(var(--safe-b) + 10px);transform:translate(-50%,12px);display:flex;gap:6px;
+      width:min(440px,calc(100vw - var(--safe-l) - var(--safe-r)));padding:7px;border-radius:26px;background:rgba(30,29,32,.52);
+      -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.2);
+      box-shadow:0 0 28px rgba(201,168,76,.18),0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2);
+      opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+    #contact-bar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+    #contact-bar a{flex:1 1 0;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:19px;
+      color:#fff;text-decoration:none;font:500 11.5px/1 var(--font);letter-spacing:.02em}
+    #contact-bar a:active{background:rgba(255,255,255,.14)}
+    #contact-bar a:focus-visible{outline:3px solid var(--gold-hi);outline-offset:1px}
+    #contact-bar .ic{width:21px;height:21px;color:var(--gold-hi)}
+    @media (orientation:landscape) and (max-height:520px){#contact-bar{left:auto;right:var(--safe-r);width:min(380px,48vw);transform:translate(0,12px)}#contact-bar.show{transform:none}}
+
+    #error-box{position:fixed;z-index:10;left:50%;top:50%;width:min(360px,calc(100vw - var(--safe-l) - var(--safe-r)));transform:translate(-50%,-50%);
+      padding:22px 20px 20px;border-radius:20px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 14px 48px rgba(0,0,0,.5)}
+    #error-box .mark{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 12px;border-radius:50%;background:var(--mist);color:var(--navy)}
+    #error-message{margin:0 0 16px;font:500 16px/1.4 var(--font)}
+    #retry-camera{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:600 16px/1 var(--font);cursor:pointer}
+    #retry-camera:disabled{opacity:.5;cursor:not-allowed}
+    #retry-camera:focus-visible{outline:3px solid var(--node);outline-offset:2px}
+
+    /* screen-reader and keyboard access to the same content the 3D panels show */
+    .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+    #a11y-nav button:focus-visible,#a11y-nav a:focus-visible{position:fixed!important;z-index:20;left:50%;bottom:calc(var(--safe-b) + 84px);transform:translateX(-50%);width:auto;height:auto;
+      clip:auto;margin:0;padding:10px 16px;border-radius:12px;background:#fff;color:var(--ink);font:600 15px/1 var(--font);outline:3px solid var(--cyan)}
+
+    #hud{position:fixed;z-index:30;left:var(--safe-l);bottom:var(--safe-b);padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.72);color:#f3d98b;
+      font:500 12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;pointer-events:none}
+
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+    /* ===== Spatial Glass (adapted from Apple's visionOS window/control materials; accent changed to A Creation gold) ===== */
+    :root{
+      --accent:#e9c46a;            /* spec accent, set to the brand gold (spec default was #A9D9FF) */
+      --text-1:#ffffff;--text-2:#d9dde3;
+      --glass-fill:rgba(56,47,28,.66);--glass-stroke:rgba(233,196,106,.5);--glass-blur:32px;--glass-radius:32px;
+      --ctl-fill:rgba(233,196,106,.16);--ctl-stroke:rgba(233,196,106,.34);
+      --gap-icon:8px;--gap-ctl:16px;--gap-section:24px;--inset:24px;
+      --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Poppins",system-ui,sans-serif;
+    }
+    #status,#turn-hint,#scan-tip,#contact-bar,#error-box{background:var(--glass-fill);-webkit-backdrop-filter:blur(var(--glass-blur));backdrop-filter:blur(var(--glass-blur));
+      border:1px solid var(--glass-stroke);box-shadow:0 0 22px rgba(233,196,106,.14),0 12px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(243,217,139,.32);color:var(--text-1)}   /* light gold glass */
+    #status{border-radius:999px;padding:11px 20px;font:600 15px/1.25 var(--font)}
+    #turn-hint{border-radius:999px;padding:11px 20px;gap:var(--gap-icon);font:600 15px/1 var(--font)}
+    #turn-hint .ic{color:var(--accent)}
+    @media not ((orientation:landscape) and (max-height:520px)){#turn-hint{bottom:calc(var(--safe-b) + 104px)}}
+    #scan-tip{border-radius:24px;padding:16px var(--inset);color:var(--text-2);font:400 15px/1.4 var(--font)}
+    #contact-bar{width:min(400px,calc(100vw - var(--safe-l) - var(--safe-r)));padding:10px 12px;gap:0;justify-content:space-around;border-radius:var(--glass-radius)}
+    #contact-bar a{flex:0 0 auto;min-width:60px;min-height:0;gap:var(--gap-icon);border-radius:0;color:var(--text-2);font:600 12px/1 var(--font);letter-spacing:0;background:none}
+    #contact-bar a:active{background:none}
+    #contact-bar .orb{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ctl-fill);border:1px solid var(--ctl-stroke);transition:transform .15s ease,filter .15s ease}
+    #contact-bar .ic{width:20px;height:20px;color:var(--accent)}
+    #contact-bar a[data-primary] .orb{background:var(--accent);border-color:transparent}
+    #contact-bar a[data-primary] .ic{color:#1d1a12}
+    #contact-bar a:active .orb{transform:scale(.92);filter:brightness(1.25)}
+    #contact-bar a:focus-visible{outline:none}
+    #contact-bar a:focus-visible .orb{outline:3px solid var(--accent);outline-offset:2px}
+    #error-box{border-radius:var(--glass-radius);padding:var(--inset)}
+    #error-box .mark{background:var(--ctl-fill);border:1px solid var(--ctl-stroke);color:var(--accent)}
+    #error-message{color:var(--text-2);margin:0 0 var(--gap-section)}
+    #retry-camera{min-height:44px;padding:0 24px;border-radius:999px;background:var(--accent);color:#1d1a12;font:600 16px/1 var(--font)}
+    #retry-camera:focus-visible{outline:3px solid var(--text-1)}
+    #a11y-nav button:focus-visible,#a11y-nav a:focus-visible{border-radius:999px;background:var(--glass-fill);color:var(--text-1);outline:2px solid var(--accent)}
+    @media (prefers-reduced-transparency:reduce){
+      #status,#turn-hint,#scan-tip,#contact-bar,#error-box{background:#292e35;-webkit-backdrop-filter:none;backdrop-filter:none}
+    }
+  </style>
+</head>
+<body>
+  <div id="status" role="status" aria-live="polite">Opening camera…</div>
+  <div id="scan-guide" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
+  <p id="scan-tip" role="status" hidden>Trouble finding the card? Hold it flat, fill about half the screen and avoid glare.</p>
+  <div id="turn-hint" aria-hidden="true" hidden>
+    <svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Swipe to turn</span><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+  </div>
+  <!-- Call / WhatsApp / Instagram / Email / Location: built by script from BRAND.contacts -->
+  <nav id="contact-bar" aria-label="Contact A Creation"></nav>
+  <section id="error-box" role="alert" hidden>
+    <div class="mark" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v10H4zM12 11.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M4 4l16 16"/></svg></div>
+    <p id="error-message">The camera could not start.</p>
+    <button id="retry-camera" type="button">Try camera again</button>
+  </section>
+  <!-- service buttons are added by script from SERVICES -->
+  <nav id="a11y-nav" class="sr-only" aria-label="A Creation services">
+    <button type="button" data-close>Close service details</button>
+  </nav>
+  <div id="sr-details" class="sr-only" aria-live="polite"></div>
+  <div id="hud" hidden></div>
+
+  <a-scene id="ar-scene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; uiLoading: no; uiError: no; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 100; warmupTolerance: 5; missTolerance: 10"
+    color-space="sRGB" renderer="colorManagement: true; physicallyCorrectLights: true; alpha: true; antialias: true"
+    xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" loading-screen="enabled: false">
+    <a-light type="ambient" color="#fff6e8" intensity="1.05"></a-light>
+    <a-light type="directional" color="#ffffff" intensity="1.65" position="-1.2 1.5 2.2"></a-light>
+    <a-light type="point" color="#ffe2a8" intensity="0.8" position="1 -0.5 1.5"></a-light>
+    <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
+    <!-- targets.mind holds one image: the card BACK (a-creation-card-back.jpg). The plain dark front has too few features to track well. -->
+    <a-entity id="back-target" class="tracked-target" mindar-image-target="targetIndex: 0"></a-entity>
+    <!-- the 3D logo is loaded once and moved into the hologram by script -->
+    <a-entity id="logo-src" visible="false">
+      <a-gltf-model id="logo-model" src="url(./a-creation-logo.glb)"></a-gltf-model>
+    </a-entity>
+  </a-scene>
+
+  <script>
+  (function(){
+    'use strict';
+    /* ------------------------------------------------------------------
+       A Creation AR card, "two-row wings" layout.
+       Everything the visitor sees in 3D is drawn in the WebGL scene, in the same frame as the tracked card:
+       six service panels stand behind the card in two rows of three (side panels angled in), a header floats
+       above them, and the 3D gold "A" logo stands over the card and turns slowly.
+       Contact actions (call, WhatsApp, Instagram, email, location) are fixed HTML buttons in the thumb zone.
+       Swipe left/right to turn the hologram; it eases back to face you. Tap a panel for its details.
+       URL settings for on-device tuning: ?cf=0.0005&beta=100&miss=10&warm=5&smooth=18&dpr=2&aa=1&res=720&stand=70&debug=1
+       ------------------------------------------------------------------ */
+    const Q=new URLSearchParams(location.search);
+    const num=function(k,d){const v=parseFloat(Q.get(k));return isFinite(v)?v:d;};
+    const CFG={
+      filterMinCF:num('cf',0.0005),   /* MindAR one-euro filter: lower = steadier when still (MindAR default 0.001) */
+      filterBeta:num('beta',100),     /* higher = less lag when the card moves fast (MindAR default 1000) */
+      missTolerance:num('miss',10),   /* camera frames the card may be missed before it counts as lost */
+      warmupTolerance:num('warm',5),  /* frames of agreement before the card counts as found */
+      maxDpr:num('dpr',2),            /* render resolution cap (device pixels per CSS pixel) */
+      antialias:Q.get('aa')!=='0',
+      res:Q.get('res'),               /* '720' or '1080' asks the camera for a sharper stream; default = browser default */
+      stand:Q.has('stand')?num('stand',70):null,  /* fixed hologram angle from the card (degrees); default follows the viewing angle */
+      smooth:num('smooth',18),     /* render-rate pose smoothing (per second); 0 = off */
+      debug:Q.has('debug'),
+      turnMaxDeg:75, wingDeg:28, lossFadeMs:450, replayIntroAfterMs:1500
+    };
+    const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scene=document.querySelector('#ar-scene');
+    /* apply tracking settings before the scene initialises MindAR, and turn antialiasing off if asked */
+    scene.setAttribute('mindar-image',{filterMinCF:CFG.filterMinCF,filterBeta:CFG.filterBeta,missTolerance:CFG.missTolerance,warmupTolerance:CFG.warmupTolerance});
+    if(!CFG.antialias)scene.setAttribute('renderer','antialias',false);
+
+    const $=function(s){return document.querySelector(s);};
+    const status=$('#status'),scanGuide=$('#scan-guide'),scanTip=$('#scan-tip'),turnHint=$('#turn-hint');
+    const errorBox=$('#error-box'),errorMessage=$('#error-message'),retryButton=$('#retry-camera'),hud=$('#hud'),srDetails=$('#sr-details');
+    const targets=Array.from(document.querySelectorAll('.tracked-target'));
+    const isHandheld=matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    /* ---------- brand: everything client-specific lives here (taken from the A Creation card) ---------- */
+    const ADDRESS='22/1 Ramasamy Chettiar Street, Amman Sannathi, Karaikudi - 630001';
+    const BRAND={
+      name:'A CREATION',
+      tagline:'BRANDING COMPANY',
+      emblem:'./a-creation-emblem.png',   /* flat gold "A" from the card front: shown only until the 3D logo has loaded, or if it fails */
+      emblemAspect:334/393,               /* emblem width / height */
+      logoSpin:.55,                       /* 3D logo turn speed, radians per second */
+      cardAspect:1524/2667,               /* card height / width, from the artwork used for targets.mind */
+      contacts:[
+        {id:'call',label:'Call',href:'tel:+919942958168',aria:'Call 99429 58168',primary:true},
+        {id:'whatsapp',label:'WhatsApp',href:'https://wa.me/919942958168',aria:'WhatsApp 99429 58168 (opens WhatsApp)'},
+        {id:'instagram',label:'Instagram',href:'https://www.instagram.com/a_creation.25/',aria:'Instagram a_creation.25 (opens in a new tab)'},
+        {id:'email',label:'Email',href:'mailto:acreationoffi@gmail.com',aria:'Email acreationoffi@gmail.com'},
+        {id:'map',label:'Location',href:'https://maps.app.goo.gl/YrGHEVkhE1Ebyn5SA',aria:'Location: '+ADDRESS+' (opens maps)'}
+      ]
+    };
+    const CARD_H=BRAND.cardAspect;   /* card height in card widths (MindAR's unit is the card width) */
+
+    /* ---------- content: the six services on the card. Descriptions are DRAFT copy, to be confirmed by the client ---------- */
+    const SERVICES=[
+      {id:'marketing',title:'Digital Marketing',lines:['Digital','Marketing'],
+        description:'Grow your brand online with content and campaigns that reach the right people.',
+        benefits:['Social media content and management','Instagram, Facebook and Google ads','Personal branding and growth plans']},
+      {id:'editing',title:'Video Editing',lines:['Video','Editing'],
+        description:'Clean, engaging edits for reels, films and events.',
+        benefits:['Reels and YouTube edits','Colour grading and sound clean-up','Subtitles, titles and motion graphics']},
+      {id:'graphic',title:'Graphic Designing',lines:['Graphic','Designing'],
+        description:'Designs that make your brand look sharp and consistent everywhere.',
+        benefits:['Logos and brand identity','Social media posts and posters','Brochures, menus and visiting cards']},
+      {id:'adfilm',title:'Ad Film Shoot',lines:['Ad Film','Shoot'],
+        description:'Short, striking ad films for brands, products and launches.',
+        benefits:['Concept, script and storyboard','Shoot with crew, lighting and direction','Cuts for reels, YouTube and TV']},
+      {id:'product',title:'Product & Fashion Photography',lines:['Product &','Fashion','Photography'],
+        description:'Clean product shots and styled fashion photos that sell.',
+        benefits:['E-commerce and catalogue photos','Model and lookbook shoots','Retouched, ready-to-post images']},
+      {id:'dance',title:'Bharathanatyam Photoshoot',lines:['Bharathanatyam','Photoshoot'],
+        description:'Portraits that capture the grace, mudras and costume of classical dance.',
+        benefits:['Arangetram and stage photography','Studio and outdoor portrait sessions','Edited photos and albums']}
+    ];
+    /* icons: 24px stroke drawings, used on the panel textures (canvas) and as SVG in the contact bar */
+    const ICONS={
+      marketing:function(x){x.stroke(new Path2D('M3 10v4h3l8 4.5V5.5L6 10H3z'));x.stroke(new Path2D('M17.5 9a4 4 0 0 1 0 6'));x.stroke(new Path2D('M6.5 14l1.6 5.5h2.6l-1.4-4.6'));},
+      editing:function(x){x.beginPath();roundRect(x,3,3.5,18,12,2);x.stroke();x.stroke(new Path2D('M10 7v5.5l4.5-2.75z'));x.stroke(new Path2D('M3 19.5h18M8 17.5v4M15 17.5v4'));},
+      graphic:function(x){x.stroke(new Path2D('M12 3l5.5 7.5L15 19H9l-2.5-8.5z'));x.stroke(new Path2D('M12 3v7'));x.beginPath();x.arc(12,11.6,1.6,0,7);x.stroke();x.stroke(new Path2D('M9 22h6'));},
+      adfilm:function(x){x.beginPath();roundRect(x,3,9.5,18,11,1.5);x.stroke();x.stroke(new Path2D('M3.4 9.5L2.7 5.6l16.9-3 .7 3.9z'));x.stroke(new Path2D('M7.6 4.8l2.5 3.3M12.6 3.9l2.5 3.3'));x.stroke(new Path2D('M10.5 12.5v5l4-2.5z'));},
+      product:function(x){x.stroke(new Path2D('M10 5.5a2 2 0 1 1 2 2v1.5M12 9L3.6 15.4a1 1 0 0 0 .6 1.8h15.6a1 1 0 0 0 .6-1.8z'));},
+      dance:function(x){x.stroke(new Path2D('M3 8.5h3.5L8 6h8l1.5 2.5H21V19H3z'));x.beginPath();x.arc(12,13.5,3.6,0,7);x.stroke();x.stroke(new Path2D('M18 11h.01'));},
+      out:function(x){x.stroke(new Path2D('M7 17L17 7M9 7h8v8'));},
+      close:function(x){x.stroke(new Path2D('M6 6l12 12M18 6L6 18'));},
+      chevron:function(x){x.stroke(new Path2D('M9 6l6 6-6 6'));}
+    };
+    const CONTACT_SVG={
+      call:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+      whatsapp:'<path d="M3.5 20.5l1.3-4.6A8.5 8.5 0 1 1 8.2 19.2z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.8-2.2-1-1 1a4.5 4.5 0 0 1-2.5-2.5l1-1-1-2.2z"/>',
+      instagram:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/>',
+      email:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>',
+      map:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'
+    };
+    const contactBar=document.getElementById('contact-bar');
+    BRAND.contacts.forEach(function(c){
+      const a=document.createElement('a');a.href=c.href;a.setAttribute('aria-label',c.aria);a.dataset.contact=c.id;
+      if(/^https?:/.test(c.href)){a.target='_blank';a.rel='noopener noreferrer';}
+      if(c.primary)a.dataset.primary='';
+      a.innerHTML='<span class="orb"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+CONTACT_SVG[c.id]+'</svg></span><span>'+c.label+'</span>';
+      contactBar.appendChild(a);
+    });
+    /* screen-reader and keyboard buttons for each service (same content as the 3D panels) */
+    (function(){const nav=document.getElementById('a11y-nav'),close=nav.querySelector('[data-close]');
+      SERVICES.forEach(function(svc){const b=document.createElement('button');b.type='button';b.dataset.service=svc.id;b.textContent=svc.title;nav.insertBefore(b,close);});})();
+
+    /* ---------- small helpers ---------- */
+    function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+    function clamp01(v){return clamp(v,0,1);}
+    function easeOut(t){t=clamp01(t);return 1-Math.pow(1-t,3);}
+    function easeOutBack(t){t=clamp01(t);const c=1.4;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);}
+    function span(t,a,b){return clamp01((t-a)/(b-a));}
+    function lerp(a,b,t){return a+(b-a)*t;}
+    const D2R=Math.PI/180;
+    function roundRect(x,l,t,w,h,r){r=Math.min(r,w/2,h/2);x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath();}
+    function wrap(x,text,maxW){
+      const words=text.split(' '),out=[];let line='';
+      words.forEach(function(w){const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;});
+      if(line)out.push(line);return out;
+    }
+    function drawIcon(x,name,cx,cy,size,lw){x.save();x.translate(cx-size/2,cy-size/2);x.scale(size/24,size/24);x.lineWidth=lw*24/size;x.lineCap='round';x.lineJoin='round';ICONS[name](x);x.restore();}
+    const FONT='-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Poppins",system-ui,sans-serif';
+    const UI={accent:'#e9c46a',text1:'#ffffff',text2:'#e6dcc4',ctlFill:'rgba(233,196,106,.16)',ctlStroke:'rgba(233,196,106,.38)'};   /* Spatial Glass tokens for the canvas panels */
+
+    /* the light, see-through glass of the hologram page (index.holo.html .glass), redrawn for the 3D panels; no blur behind it in WebGL */
+    /* Spatial Glass window material: the frost plate behind each panel supplies the blurred camera + rgba(42,48,58,.68) fill;
+       the texture adds a light tint, a faint top sheen and the 1pt rgba(255,255,255,.22) stroke. No glow. */
+    function drawHoloGlass(x,l,t,w,h,r,o){
+      o=o||{};
+      x.save();x.beginPath();roundRect(x,l,t,w,h,r);x.fillStyle='rgba(70,58,30,'+(o.fill||.3)+')';x.fill();x.clip();   /* light gold tint */
+      const g=x.createLinearGradient(l,t,l,t+h*.45);g.addColorStop(0,'rgba(243,217,139,.16)');g.addColorStop(1,'rgba(243,217,139,0)');x.fillStyle=g;x.fillRect(l,t,w,h);x.restore();
+      x.save();x.beginPath();roundRect(x,l+1.25,t+1.25,w-2.5,h-2.5,r);x.lineWidth=2.5;x.strokeStyle='rgba(233,196,106,.6)';x.stroke();x.restore();   /* gold rim */
+    }
+    function ctlCircle(x,cx,cy,rad){x.beginPath();x.arc(cx,cy,rad,0,7);x.fillStyle=UI.ctlFill;x.fill();x.lineWidth=2;x.strokeStyle=UI.ctlStroke;x.stroke();}   /* control material */
+    function drawGlass(x,l,t,w,h,r,o){return drawHoloGlass(x,l,t,w,h,r,o);}
+    function glowText(x,text,cx,y,font,color){x.save();x.font=font;x.fillStyle=color||'#fff';x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=4;x.shadowOffsetY=1;  /* a soft drop shadow keeps text legible over the camera without a neon glow */
+      x.fillText(text,cx,y);x.shadowBlur=0;x.fillText(text,cx,y);x.restore();}
+
+    /* ---------- texture painters ---------- */
+    const PANEL={w:.36,h:.31,px:512};  /* service panel size in card widths, and texture width (compact: two rows) */
+    function paintPanel(c,svc){
+      const W=PANEL.px,H=Math.round(PANEL.px*PANEL.h/PANEL.w),x=c.getContext('2d');c.width=W;c.height=H;x.clearRect(0,0,W,H);
+      const p=26;drawGlass(x,p,p,W-2*p,H-2*p,56,{holo:true});   /* Spatial Glass window */
+      const tile=88,ty=p+30;
+      ctlCircle(x,W/2,ty+tile/2,tile/2);   /* icon on a round control-material chip */
+      x.strokeStyle=UI.accent;drawIcon(x,svc.id,W/2,ty+tile/2,46,4.2);
+      x.textAlign='center';x.textBaseline='alphabetic';
+      let fs=svc.lines.length>2?44:52;x.font='600 '+fs+'px '+FONT;   /* three-line titles start smaller so they fit the short panel */
+      while(fs>30&&Math.max.apply(null,svc.lines.map(function(s){return x.measureText(s).width;}))>W-2*p-48){fs-=2;x.font='600 '+fs+'px '+FONT;}
+      const lh=Math.round(fs*1.18),top=ty+tile+fs+(svc.lines.length>2?14:22)+Math.max(0,2-svc.lines.length)*lh/2;
+      svc.lines.forEach(function(s,i){glowText(x,s,W/2,top+i*lh,'600 '+fs+'px '+FONT,UI.text1);});
+      x.font='400 32px '+FONT;const label='Tap for details',lw=x.measureText(label).width,fy=H-p-30;
+      x.fillStyle=UI.text2;x.fillText(label,W/2-14,fy);
+      x.strokeStyle=UI.text2;drawIcon(x,'chevron',W/2+lw/2+4,fy-11,26,3.4);
+    }
+    const HEADER={w:.8,px:1024,pxh:260};
+    const HEADER_Y=function(){return PANEL_Y+ROW_STEP+PANEL.h/2+.025+HEADER.w*HEADER.pxh/HEADER.px/2;};  /* header sits just above the top row */
+    function paintHeader(c){
+      const W=HEADER.px,H=HEADER.pxh,x=c.getContext('2d');c.width=W;c.height=H;x.clearRect(0,0,W,H);
+      const p=24;drawGlass(x,p,p,W-2*p,H-2*p,64,{holo:true});   /* Spatial Glass window */
+      x.textAlign='center';
+      if('letterSpacing' in x)x.letterSpacing='6px';
+      glowText(x,BRAND.name,W/2+3,p+100,'600 84px '+FONT,UI.text1);
+      x.fillStyle=UI.accent;x.fillRect(W/2-80,p+124,160,3);   /* a short rule between name and line */
+      if(BRAND.tagline){
+        let fs=50,ls=14;const fit=function(){x.font='400 '+fs+'px '+FONT;if('letterSpacing' in x)x.letterSpacing=ls+'px';return x.measureText(BRAND.tagline).width;};
+        while(fs>26&&fit()>W-2*p-80){fs-=2;ls=Math.max(4,Math.round(fs*.28));}   /* long taglines shrink to fit the plate */
+        glowText(x,BRAND.tagline,W/2+ls/2,H-p-30,'400 '+fs+'px '+FONT,UI.text2);
+      }
+    }
+    const PILL={w:.66,px:1024,pxh:168};
+    function paintPill(c){
+      const W=PILL.px,H=PILL.pxh,x=c.getContext('2d');c.width=W;c.height=H;x.clearRect(0,0,W,H);
+      const p=22;drawGlass(x,p,p,W-2*p,H-2*p,(H-2*p)/2,{blur:20,top:.66,bottom:.8});
+      x.font='600 58px '+FONT;x.textBaseline='middle';x.textAlign='left';
+      const label='Visit website',tw=x.measureText(label).width,icon=46,gap=18,start=(W-tw-gap-icon)/2;
+      glowText(x,label,start,H/2+2,'600 58px '+FONT);
+      x.strokeStyle='#fff';drawIcon(x,'out',start+tw+gap+icon/2,H/2,icon,4.4);
+    }
+    const DETAIL={w:.9,px:1024};  /* changed per orientation by applyLayout */
+    let detailClose=null;  /* close button hit box in texture uv space */
+    function paintDetail(c,svc){
+      const W=DETAIL.px,x=c.getContext('2d'),p=30,inner=W-2*p,pad=56;
+      x.font='600 68px '+FONT;const titleLines=wrap(x,svc.title,inner-pad-132-150);
+      x.font='400 50px '+FONT;const desc=wrap(x,svc.description,inner-2*pad);
+      x.font='500 47px '+FONT;const bullets=svc.benefits.map(function(b){return wrap(x,b,inner-2*pad-44);});
+      const headH=Math.max(132,titleLines.length*76+20),descH=desc.length*66,bulH=bullets.reduce(function(s,b){return s+b.length*60+22;},0);
+      const H=Math.ceil(p+pad*.8+headH+36+descH+30+bulH+pad*.8+p);
+      c.width=W;c.height=H;x.clearRect(0,0,W,H);
+      drawGlass(x,p,p,inner,H-2*p,72,{fill:.6});
+      const tile=120,hx=p+pad,hy=p+pad*.8;
+      ctlCircle(x,hx+tile/2,hy+tile/2,tile/2);
+      x.strokeStyle=UI.accent;drawIcon(x,svc.id,hx+tile/2,hy+tile/2,62,4.4);
+      x.textAlign='left';x.textBaseline='alphabetic';
+      const ty0=hy+headH/2-(titleLines.length*76)/2+56;
+      titleLines.forEach(function(s,i){glowText(x,s,hx+tile+32,ty0+i*76,'600 68px '+FONT,UI.text1);});
+      /* close button: 104px target, top right */
+      const cr=52,ccx=W-p-pad-cr+18,ccy=hy+cr-6;
+      ctlCircle(x,ccx,ccy,cr);   /* icon button: control material circle */
+      x.strokeStyle='#fff';drawIcon(x,'close',ccx,ccy,46,5);
+      detailClose={u0:(ccx-cr-16)/W,u1:(ccx+cr+16)/W,v0:1-(ccy+cr+16)/H,v1:1-(ccy-cr-16)/H};
+      let y=hy+headH+36+50;
+      x.fillStyle=UI.text2;x.font='400 50px '+FONT;
+      desc.forEach(function(s){x.fillText(s,p+pad,y);y+=66;});
+      y+=30;
+      bullets.forEach(function(lines){
+        x.beginPath();x.arc(p+pad+10,y-16,9,0,7);x.fillStyle=UI.accent;x.fill();
+        x.fillStyle=UI.text1;x.font='400 47px '+FONT;
+        lines.forEach(function(s){x.fillText(s,p+pad+44,y);y+=60;});y+=22;
+      });
+      return H;
+    }
+    function radialTexture(stops){
+      const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);
+      stops.forEach(function(s){g.addColorStop(s[0],s[1]);});x.fillStyle=g;x.fillRect(0,0,256,256);return c;
+    }
+
+    /* ---------- three.js building blocks ---------- */
+    const shimmer={value:0};
+    function makeTexture(canvas){
+      const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;return t;
+    }
+    function glassMaterial(tex,sweep){
+      const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false});
+      if(sweep){
+        /* a slow light sweep across the glass: one uniform per frame, no extra draw calls */
+        m.onBeforeCompile=function(s){
+          s.uniforms.uTime=shimmer;
+          s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vSweepUv;').replace('#include <uv_vertex>','#include <uv_vertex>\nvSweepUv=uv;');
+          s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;\nvarying vec2 vSweepUv;')
+            .replace('#include <map_fragment>','#include <map_fragment>\nfloat sweepPos=fract(uTime/7.0)*3.0-1.0;float band=smoothstep(.16,0.,abs(vSweepUv.x*.8+vSweepUv.y*.35-sweepPos));diffuseColor.rgb+=band*.16*diffuseColor.a;');
+        };
+        m.customProgramCacheKey=function(){return 'card-sweep';};
+      }
+      m.userData.base=1;return m;
+    }
+    function plane(w,h,mat,order){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.renderOrder=order||2;return m;}
+
+    /* Frosted glass: a small, blurred copy of the camera picture is drawn behind the panels and header, lined up with the screen,
+       so busy backgrounds turn soft behind the text (the look of the hologram page's backdrop blur, done in WebGL). */
+    const FROST={w:64,h:48};
+    const frostCanvas=document.createElement('canvas'),frostCtx=frostCanvas.getContext('2d');frostCanvas.width=FROST.w;frostCanvas.height=FROST.h;
+    const frostTex=new THREE.CanvasTexture(frostCanvas);frostTex.colorSpace=THREE.SRGBColorSpace;frostTex.minFilter=THREE.LinearFilter;frostTex.magFilter=THREE.LinearFilter;frostTex.generateMipmaps=false;
+    const frostU={uFrost:{value:frostTex},uFrostMap:{value:new THREE.Vector4(0,0,0,0)}};
+    let frostFrame=0;
+    function updateFrost(){
+      const sys=arSystem(),v=sys&&sys.video,r=scene.renderer;if(!v||v.readyState<2||!v.videoWidth||!r)return;
+      if((frostFrame++&1)===0){
+        const fh=Math.max(16,Math.round(FROST.w*v.videoHeight/v.videoWidth));if(frostCanvas.height!==fh){frostCanvas.height=fh;}
+        frostCtx.filter='blur(4px)';frostCtx.drawImage(v,0,0,frostCanvas.width,frostCanvas.height);frostTex.needsUpdate=true;
+      }
+      const cv=r.domElement,cr=cv.getBoundingClientRect(),vr=v.getBoundingClientRect();if(!cr.width||!vr.width)return;
+      const sx=cv.width/cr.width,sy=cv.height/cr.height;
+      frostU.uFrostMap.value.set(1/(sx*vr.width),(cr.left-vr.left)/vr.width,1/(sy*vr.height),1-(cr.top-vr.top+cv.height/sy)/vr.height);
+    }
+    function roundMask(w,h,r){
+      const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w,h);
+      x.beginPath();roundRect(x,1,1,w-2,h-2,r);x.fillStyle='#fff';x.fill();const t=new THREE.CanvasTexture(c);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t;
+    }
+    function frostPlate(w,h,mask,order){
+      const m=new THREE.MeshBasicMaterial({color:0xffffff,alphaMap:mask,transparent:true,depthWrite:false,toneMapped:false});
+      m.onBeforeCompile=function(s){
+        s.uniforms.uFrost=frostU.uFrost;s.uniforms.uFrostMap=frostU.uFrostMap;
+        s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uFrost;uniform vec4 uFrostMap;')
+          .replace('#include <map_fragment>','#include <map_fragment>\nvec2 fuv=clamp(vec2(gl_FragCoord.x*uFrostMap.x+uFrostMap.y,gl_FragCoord.y*uFrostMap.z+uFrostMap.w),0.,1.);vec3 fb=texture2D(uFrost,fuv).rgb;fb=max(mix(vec3(dot(fb,vec3(.2126,.7152,.0722))),fb,1.4),0.);diffuseColor.rgb=mix(fb,vec3(.22,.185,.11),.68);   /* Spatial Glass: rgba(42,48,58,.68) over the blurred camera */');
+      };
+      m.customProgramCacheKey=function(){return 'card-frost';};
+      const p=plane(w,h,m,order);p.position.z=-.0008;p.raycast=function(){};return p;
+    }
+
+    /* ---------- build the hologram (one instance, moved to whichever card side is tracked) ---------- */
+    const holo=new THREE.Group();holo.name='card-hologram';
+    const fadeMats=[];  /* every material whose opacity follows the global fade */
+    function track(m){fadeMats.push(m);return m;}
+
+    /* on the card: dark veil + brand border, glow disc and two turning rings (lie flat, like the mockup) */
+    function cardShape(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
+    const veilMat=track(new THREE.MeshBasicMaterial({color:'#0b0a08',transparent:true,opacity:.5,depthWrite:false}));veilMat.userData.base=.5;
+    const veil=new THREE.Mesh(new THREE.ShapeGeometry(cardShape(1.04,CARD_H+.04,.06),10),veilMat);veil.position.z=.004;veil.renderOrder=0;holo.add(veil);
+    const borderShape=cardShape(1.05,CARD_H+.05,.065);borderShape.holes.push(cardShape(1.03,CARD_H+.03,.055));
+    const borderMat=track(new THREE.MeshBasicMaterial({color:'#c9a84c',transparent:true,depthWrite:false}));
+    const border=new THREE.Mesh(new THREE.ShapeGeometry(borderShape,10),borderMat);border.position.z=.005;border.renderOrder=0;holo.add(border);
+    const glowMat=track(new THREE.MeshBasicMaterial({map:makeTexture(radialTexture([[0,'rgba(255,214,130,.5)'],[.45,'rgba(201,150,60,.16)'],[1,'rgba(0,0,0,0)']])),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),glowMat);glow.position.z=.008;glow.renderOrder=1;holo.add(glow);
+    const rings=new THREE.Group();rings.position.z=.012;holo.add(rings);
+    const ringA=new THREE.Mesh(new THREE.RingGeometry(.35,.37,96),track(new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide})));
+    ringA.material.userData.base=.75;ringA.renderOrder=1;
+    const ringB=new THREE.Mesh(new THREE.RingGeometry(.318,.326,96),track(new THREE.MeshBasicMaterial({color:'#e9c46a',transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide})));
+    ringB.material.userData.base=.9;ringB.renderOrder=1;
+    /* tick marks on the inner ring so its turning is visible */
+    const tickGeo=new THREE.BufferGeometry(),tp=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r0=.296,r1=i%6===0?.312:.306,w=.0035;const c=Math.cos(a),s=Math.sin(a),nx=-s*w,ny=c*w;
+      tp.push(c*r0+nx,s*r0+ny,0, c*r1+nx,s*r1+ny,0, c*r1-nx,s*r1-ny,0, c*r0+nx,s*r0+ny,0, c*r1-nx,s*r1-ny,0, c*r0-nx,s*r0-ny,0);}
+    tickGeo.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));
+    const ticks=new THREE.Mesh(tickGeo,ringB.material);ticks.renderOrder=1;
+    const ringBGroup=new THREE.Group();ringBGroup.add(ringB,ticks);rings.add(ringA,ringBGroup);
+
+    /* ---------- ring effects: a colour-sweeping energy ring, pulse ripples and drifting sparks (all additive, one shader each) ---------- */
+    const fxTime={value:0},fxFade={value:0};const fxScaleV=new THREE.Vector3(),fxBuf=new THREE.Vector2();
+    const energyMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+      uniforms:{uTime:fxTime,uFade:fxFade},
+      vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:[
+        'uniform float uTime,uFade;varying vec2 vP;',
+        'void main(){',
+        '  float a=atan(vP.y,vP.x)/6.2831853+.5;float r=length(vP);',
+        '  float band=1.-abs((r-.38)/.018);band=clamp(band,0.,1.);band=band*band;',
+        '  vec3 deep=vec3(.55,.34,.06),cyan=vec3(1.,.84,.42),violet=vec3(.95,.6,.18);',
+        '  float t=fract(a+uTime*.08);vec3 col=mix(mix(deep,cyan,smoothstep(0.,.5,t)),violet,smoothstep(.5,1.,t));',
+        '  float head=fract(a-uTime*.22);float comet=pow(head,6.)*1.6+pow(head,40.)*2.5;',
+        '  float flicker=.85+.15*sin(uTime*7.+a*40.);',
+        '  vec3 c=col*(band*(.55*flicker+comet))*uFade;gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));',
+        '}'].join(String.fromCharCode(10))});
+    const energy=new THREE.Mesh(new THREE.RingGeometry(.355,.405,160,1),energyMat);energy.renderOrder=1;rings.add(energy);
+    const rippleMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+      uniforms:{uTime:fxTime,uFade:fxFade},
+      vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:[
+        'uniform float uTime,uFade;varying vec2 vP;',
+        'void main(){float r=length(vP);float o=0.;',
+        '  for(int i=0;i<2;i++){float p=fract(uTime*.38+float(i)*.5);float rr=.33+p*.32;float w=.006+p*.01;o+=smoothstep(w,0.,abs(r-rr))*(1.-p)*(1.-p);}',
+        '  vec3 c=vec3(1.,.78,.35)*o*.9*uFade;gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));}'].join(String.fromCharCode(10))});
+    const ripple=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),rippleMat);ripple.position.z=-.002;ripple.renderOrder=1;rings.add(ripple);
+    const SPARKS=46,sparkGeo=new THREE.BufferGeometry(),sparkSeed=new Float32Array(SPARKS*3);
+    for(let i=0;i<SPARKS;i++){sparkSeed[i*3]=Math.random();sparkSeed[i*3+1]=Math.random();sparkSeed[i*3+2]=Math.random();}
+    sparkGeo.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(SPARKS*3),3));sparkGeo.setAttribute('seed',new THREE.Float32BufferAttribute(sparkSeed,3));
+    const sparkMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      uniforms:{uTime:fxTime,uFade:fxFade,uSize:{value:.016},uScale:{value:1},uPx:{value:400}},
+      vertexShader:[
+        'uniform float uTime,uSize,uScale,uPx;attribute vec3 seed;varying float vA;varying vec3 vC;',
+        'void main(){float life=fract(uTime*(.18+seed.z*.22)+seed.x);float ang=seed.y*6.2831853+uTime*(.25+seed.x*.3);',
+        '  float rad=.34+seed.z*.1+life*.06;vec3 p=vec3(cos(ang)*rad,sin(ang)*rad,.01+life*.16);',
+        '  vA=sin(life*3.14159)*(.6+.4*sin(uTime*9.+seed.x*30.));vC=mix(vec3(1.,.86,.48),vec3(.92,.6,.22),seed.z);',
+        '  vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=max(1.,uSize*uScale*(.5+seed.x)*projectionMatrix[1][1]*uPx/-mv.z);gl_Position=projectionMatrix*mv;}'].join(String.fromCharCode(10)),
+      fragmentShader:'uniform float uFade;varying float vA;varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float g=smoothstep(.5,0.,length(d));vec3 c=vC*g*g*vA*uFade;gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));}'});
+    /* add light, and add the same amount to the canvas alpha, so the camera behind the see-through canvas still shows */
+    [energyMat,rippleMat,sparkMat].forEach(function(m){m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneFactor;m.blendSrcAlpha=THREE.OneFactor;m.blendDstAlpha=THREE.OneFactor;});
+    const sparks=new THREE.Points(sparkGeo,sparkMat);sparks.frustumCulled=false;sparks.renderOrder=1;rings.add(sparks);
+    ringA.visible=false;   /* the plain white ring is replaced by the energy ring */
+
+    /* the upright hologram frame: stands up off the card (rotation about the card's X axis), then turns with the swipe */
+    const stand=new THREE.Group();holo.add(stand);
+    const turn=new THREE.Group();stand.add(turn);
+    const logoWrap=new THREE.Group();turn.add(logoWrap);
+    const LOGO={y:.08,scale:1.6};
+    const wings=new THREE.Group();wings.position.set(0,0,-.30);turn.add(wings);
+    /* two rows of three: PANEL_Y is the bottom row's centre; side panels sit on an arc and turn in toward the viewer */
+    let PANEL_Y=.52;const GAP=.03,ROW_STEP=PANEL.h+.05,COLS=3;
+    const ARC={deg:28};ARC.r=(PANEL.w+GAP)/(2*Math.sin(ARC.deg*D2R/2));   /* arc radius so neighbouring panels are one panel width + gap apart */
+    const panelCanvases=SERVICES.map(function(){return document.createElement('canvas');});
+    const panelMask=roundMask(230,Math.round(230*(Math.round(PANEL.px*PANEL.h/PANEL.w)-52)/460),20);
+    const panels=SERVICES.map(function(svc,i){
+      const tex=makeTexture(panelCanvases[i]),mat=track(glassMaterial(tex,true));
+      const mesh=plane(PANEL.w,PANEL.h,mat,2);mesh.userData={kind:'panel',index:i,service:svc};
+      const plate=frostPlate(PANEL.w*460/512,PANEL.h*(Math.round(PANEL.px*PANEL.h/PANEL.w)-52)/Math.round(PANEL.px*PANEL.h/PANEL.w),panelMask,1);mesh.add(plate);
+      const hinge=new THREE.Group(),col=i%COLS-1,row=i<COLS?1:0;   /* services 1-3 on the top row, 4-6 below, read left to right like the card */
+      hinge.position.set(0,PANEL_Y+row*ROW_STEP,0);
+      hinge.add(mesh);wings.add(hinge);return {mesh:mesh,hinge:hinge,mat:mat,tex:tex,plate:plate,pulse:0,col:col,row:row};
+    });
+    const headerCanvas=document.createElement('canvas'),headerTex=makeTexture(headerCanvas),headerMat=track(glassMaterial(headerTex,true));
+    const header=plane(HEADER.w,HEADER.w*HEADER.pxh/HEADER.px,headerMat,3);header.position.set(0,HEADER_Y(),0);wings.add(header);
+    const headerPlate=frostPlate(HEADER.w*976/1024,HEADER.w*(HEADER.pxh-48)/HEADER.px,roundMask(488,Math.round(488*(HEADER.pxh-48)/976),15),2);header.add(headerPlate);
+    const pillCanvas=document.createElement('canvas'),pillTex=makeTexture(pillCanvas),pillMat=track(glassMaterial(pillTex,false));
+    const pill=plane(PILL.w,PILL.w*PILL.pxh/PILL.px,pillMat,6);pill.position.set(0,.085,CARD_H/2+.07);pill.userData={kind:'pill'};turn.add(pill);
+    const detailCanvas=document.createElement('canvas'),detailTex=makeTexture(detailCanvas),detailMat=track(glassMaterial(detailTex,false));
+    const detail=plane(1,1,detailMat,7);detail.userData={kind:'detail'};detail.visible=false;turn.add(detail);
+    const DETAIL_POS={y:.69,z:.06};
+
+    /* Two fixed layouts, chosen by orientation (never resized frame by frame):
+       portrait = taller stack; landscape = lower stack and a wide, short details sheet, so it fits a short screen. */
+    const LAYOUTS={
+      portrait:{panelY:.54,logoY:.08,logoScale:1.6,scale:1.12,detailW:.9,detailPx:1024,detailY:.69},
+      landscape:{panelY:.46,logoY:.07,logoScale:1.35,scale:1,detailW:1.32,detailPx:1500,detailY:.6}
+    };
+    let layout=null,layoutName='';
+    function applyLayout(){
+      const name=innerWidth>innerHeight?'landscape':'portrait';if(name===layoutName)return;layoutName=name;layout=LAYOUTS[name];
+      PANEL_Y=layout.panelY;LOGO.y=layout.logoY;LOGO.scale=layout.logoScale;DETAIL.w=layout.detailW;DETAIL.px=layout.detailPx;DETAIL_POS.y=layout.detailY;
+      panels.forEach(function(p){p.hinge.position.y=PANEL_Y+p.row*ROW_STEP;});
+      if(state.detailIndex>=0)setDetail(state.detailIndex);
+    }
+    let fontsReady=false;
+    function paintAll(){
+      SERVICES.forEach(function(svc,i){paintPanel(panelCanvases[i],svc);panels[i].tex.needsUpdate=true;});
+      paintHeader(headerCanvas);headerTex.needsUpdate=true;paintPill(pillCanvas);pillTex.needsUpdate=true;
+      if(state.detailIndex>=0)setDetail(state.detailIndex);
+    }
+    function setDetail(i){
+      const H=paintDetail(detailCanvas,SERVICES[i]);detailTex.dispose();detailTex.image=detailCanvas;detailTex.needsUpdate=true;
+      detail.userData.h=DETAIL.w*H/DETAIL.px;detail.scale.set(DETAIL.w,detail.userData.h,1);
+    }
+
+    /* ---------- the logo: 3D gold "A" (a-creation-logo.glb, 0.2 units tall, origin at its base).
+       A flat emblem image stands in until the model has loaded, and stays if the model fails. ---------- */
+    const EMBLEM_H=.2;   /* same height as the 3D logo, in logo units; logoWrap scales both by LOGO.scale */
+    const emblemMat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,opacity:0});
+    const emblem=plane(EMBLEM_H*BRAND.emblemAspect,EMBLEM_H,emblemMat,4);emblem.position.y=EMBLEM_H/2;emblem.visible=false;logoWrap.add(emblem);
+    let logoObj=null,logoMats=[];
+    new THREE.TextureLoader().load(BRAND.emblem,function(t){
+      t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;emblemMat.map=t;emblemMat.needsUpdate=true;
+      if(!logo3d){emblem.visible=true;logoObj=emblem;}
+    },undefined,function(e){console.error('Emblem image failed to load:',BRAND.emblem,e);});
+    /* warm studio reflection for the satin-gold metal (no HDR file needed) */
+    const goldEnv=(function(){const faces=[];for(let i=0;i<6;i++){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,128);
+      g.addColorStop(0,'#fff3d6');g.addColorStop(.45,'#7a6a55');g.addColorStop(.55,'#2a2420');g.addColorStop(1,'#0c0a08');x.fillStyle=g;x.fillRect(0,0,128,128);
+      x.fillStyle='rgba(255,255,255,.85)';x.fillRect(20+i*14,0,6,128);faces.push(c);}
+      const t=new THREE.CubeTexture(faces);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;})();
+    let logo3d=null;
+    const logoEl=$('#logo-model');
+    logoEl.addEventListener('model-loaded',function(){
+      logo3d=logoEl.object3D;logoWrap.add(logo3d);emblem.visible=false;logoObj=logo3d;
+      logo3d.traverse(function(o){if(!o.isMesh)return;o.renderOrder=4;(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+        if(m.isMeshStandardMaterial){m.envMap=goldEnv;m.envMapIntensity=1;m.needsUpdate=true;}if(logoMats.indexOf(m)<0)logoMats.push(m);});});
+    });
+    logoEl.addEventListener('model-error',function(e){console.error('3D logo failed to load, showing the flat emblem:',e.detail||e);});
+
+    /* ---------- state ---------- */
+    const state={
+      active:null,          /* tracked target entity */
+      lastSide:null,
+      intro:1,introStart:0,lostAt:-1e9,
+      fade:0,fadeTarget:0,
+      elev:null,standDeg:70,
+      turn:0,turnVel:0,drag:null,
+      zoom:1,zoomShown:1,pinch:null,userZoom:false,   /* two-finger pinch scales the whole cluster (0.6x to 2x) */
+      detailIndex:-1,detailOpen:0,detailTarget:0,
+      spin:0,spinStart:-1,
+      hintShown:false,turned:false,
+      fps:0,trackFps:0,jitter:0
+    };
+
+    /* ---------- camera start (shared with the earlier pages) ---------- */
+    let cameraStarted=false,startInProgress=false,startupTimer=null,lastCameraError=null,tipTimer=null,quietTimer=null,restarting=false;
+    function prepareCamera(){
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+      const native=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      const size=CFG.res==='1080'?{width:{ideal:1920},height:{ideal:1080}}:CFG.res==='720'?{width:{ideal:1280},height:{ideal:720}}:{};
+      async function request(c,v){
+        v=Object.assign({},v,size);
+        if(isHandheld){try{return await native(Object.assign({},c,{video:Object.assign({},v,{facingMode:{exact:'environment'}})}));}catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='NotFoundError'))return native(Object.assign({},c,{video:Object.assign({},v,{facingMode:{ideal:'environment'}})}));throw e;}}
+        return native(Object.assign({},c,{video:Object.assign({},v,{facingMode:{ideal:'environment'}})}));
+      }
+      navigator.mediaDevices.getUserMedia=async function(c){
+        if(!c||!c.video)return native(c);const v=c.video===true?{}:Object.assign({},c.video);
+        if(!cameraStarted&&!restarting)setStatus(window.__earlyCamGranted||window.__camPerm==='granted'?'Opening camera…':'Allow camera access to scan the card');
+__mark('camAsk');        let stream;try{stream=await request(c,v);__mark('camGranted');lastCameraError=null;}catch(e){lastCameraError=e;throw e;}
+        if(!cameraStarted){if(!restarting)setStatus('Opening camera…');window.clearTimeout(startupTimer);startupTimer=window.setTimeout(function(){if(!cameraStarted&&errorBox.hidden){const busy=cameraStalled();const e=new Error(busy?'The camera gives no picture.':'AR startup is taking too long.');e.name=busy?'CameraBusy':'StartupTimeout';showCameraError(e);}},15000);
+          window.setTimeout(function(){if(!cameraStarted&&cameraStalled()){const vv=arSystem().video;if(vv)vv.play().catch(function(){});}},4000);  /* a stalled feed sometimes only needs a nudge */}
+          window.setTimeout(function(){if(!cameraStarted&&errorBox.hidden&&cameraStalled()){const e=new Error('The camera gives no picture.');e.name='CameraBusy';showCameraError(e);}},8000);
+        return stream;
+      };
+    }
+    function cameraStalled(){const vv=arSystem()&&arSystem().video;return !!(vv&&vv.readyState<2);}
+    function showCameraError(error){
+      const n=error&&error.name;let msg='The camera could not start. Check camera permission, then try again.';
+      if(location.protocol==='file:')msg='Open this page through localhost or its HTTPS link to use the camera.';
+      else if(!window.isSecureContext)msg='Camera access needs a secure HTTPS page.';
+      else if(n==='NotAllowedError'||n==='PermissionDeniedError')msg='Camera permission is blocked. Allow camera access for this site, then tap Try camera again.';
+      else if(n==='NotFoundError'||n==='DevicesNotFoundError')msg='No camera was found on this device.';
+      else if(n==='CameraBusy')msg='The camera is busy in another tab or app. Close other tabs or apps that use the camera, then tap Try camera again.';
+      else if(n==='NotReadableError'||n==='TrackStartError')msg='The camera is busy in another app. Close that app, then try again.';
+      else if(n==='StartupTimeout')msg='AR is taking too long to load. Check your internet connection, then try again.';
+      retryButton.disabled=location.protocol==='file:';errorMessage.textContent=msg;errorBox.hidden=false;scanGuide.hidden=true;scanTip.hidden=true;window.clearTimeout(tipTimer);
+      setStatus('Camera needs attention');console.error('AR camera error:',error);
+    }
+    function arSystem(){return scene.systems['mindar-image-system'];}
+    function startCamera(){
+      if(startInProgress||cameraStarted)return;startInProgress=true;errorBox.hidden=true;
+      const sys=arSystem();
+      /* the URL tuning values win over the attribute, whichever initialised first */
+      sys.filterMinCF=CFG.filterMinCF;sys.filterBeta=CFG.filterBeta;sys.missTolerance=CFG.missTolerance;sys.warmupTolerance=CFG.warmupTolerance;
+      try{sys.start();}catch(error){startInProgress=false;showCameraError(error);}
+    }
+    let videoShape='';
+    scene.addEventListener('arReady',function(){
+      __mark('arReady');
+      const pv=document.getElementById('cam-preview');if(pv){pv.srcObject=null;pv.remove();}
+      if(restarting){const s=arSystem();(s.anchorEntities||[]).forEach(function(a){try{a.el.updateWorldMatrix(null);}catch(e){}});}
+      window.clearTimeout(startupTimer);startInProgress=false;cameraStarted=true;restarting=false;errorBox.hidden=true;
+      const v=arSystem().video;videoShape=v?(v.videoWidth>=v.videoHeight?'wide':'tall'):'';
+      if(scene.renderer)scene.renderer.setClearColor(0x000000,0);
+      hookTrackingRate();
+      if(!state.active)setStatus('Point your camera at the back of the A Creation card');showScanning();
+    });
+    scene.addEventListener('arError',function(e){window.clearTimeout(startupTimer);startInProgress=false;restarting=false;const d=e.detail&&(e.detail.error||e.detail);showCameraError(d==='VIDEO_FAIL'&&lastCameraError?lastCameraError:d);});
+    retryButton.addEventListener('click',function(){window.location.reload();});
+
+    /* Phone rotation: MindAR builds its tracker for the camera's width and height when it starts. When the phone turns,
+       Android rotates the camera picture, so the old tracker no longer matches and tracking breaks in landscape.
+       Rebuild the tracker for the new shape (about a second), keeping everything the visitor had open. */
+    let rotateTimer=null;
+    function checkRotation(){
+      window.clearTimeout(rotateTimer);
+      rotateTimer=window.setTimeout(function(){
+        if(!cameraStarted||restarting)return;
+        const sys=arSystem(),v=sys.video;if(!v||!v.videoWidth)return;
+        const now=v.videoWidth>=v.videoHeight?'wide':'tall';
+        if(now===videoShape)return;  /* the camera picture did not rotate: MindAR's own resize is enough */
+        restartTracker();
+      },600);
+    }
+    function restartTracker(){
+      const sys=arSystem();if(!cameraStarted||restarting)return false;
+      restarting=true;cameraStarted=false;
+      /* mark both card sides as not tracked, or the new tracker would never announce "found" again */
+      (sys.anchorEntities||[]).forEach(function(a){try{a.el.updateWorldMatrix(null);}catch(e){}});
+      dropTracking(true);
+        setStatus(innerWidth>innerHeight?'Adjusting to landscape…':'Adjusting to portrait…');
+        try{sys.stop();}catch(e){}
+      window.setTimeout(function(){try{sys.start();}catch(e){restarting=false;showCameraError(e);}},250);
+      return true;
+    }
+    /* release the camera while the tab is in the background, so another tab or app can use it, and take it back on return */
+    let pausedHidden=false;
+    document.addEventListener('visibilitychange',function(){
+      const sys=arSystem();
+      if(document.hidden){
+        if(!cameraStarted||restarting)return;
+        pausedHidden=true;
+        (sys.anchorEntities||[]).forEach(function(a){try{a.el.updateWorldMatrix(null);}catch(e){}});
+        dropTracking(true);try{sys.stop();}catch(e){}
+        cameraStarted=false;pausedHidden=true;
+      }else if(pausedHidden){
+        pausedHidden=false;restarting=true;setStatus('Opening camera…');
+        try{sys.start();}catch(e){restarting=false;showCameraError(e);}
+      }
+    });
+    window.addEventListener('resize',checkRotation,{passive:true});
+    if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',checkRotation);
+
+    /* ---------- status, scanning hints ---------- */
+    function setStatus(text,quietAfter){
+      status.textContent=text;status.classList.remove('quiet');window.clearTimeout(quietTimer);
+      if(quietAfter)quietTimer=window.setTimeout(function(){status.classList.add('quiet');},quietAfter);
+    }
+    function showScanning(){
+      if(!cameraStarted||state.active)return;scanGuide.hidden=false;scanTip.hidden=true;window.clearTimeout(tipTimer);
+      tipTimer=window.setTimeout(function(){if(!state.active&&cameraStarted)scanTip.hidden=false;},12000);
+    }
+    function hideScanning(){scanGuide.hidden=true;scanTip.hidden=true;window.clearTimeout(tipTimer);}
+    function showTurnHint(){
+      if(state.hintShown||state.turned)return;state.hintShown=true;turnHint.hidden=false;turnHint.classList.remove('gone');
+      window.setTimeout(hideTurnHint,7000);
+    }
+    function hideTurnHint(){turnHint.classList.add('gone');window.setTimeout(function(){turnHint.hidden=true;},600);}
+
+    /* ---------- tracking found / lost ---------- */
+    /* The hologram hangs on a smoothed anchor, not on the tracked card itself. MindAR updates the card pose
+       15-30 times a second; the anchor glides to each new pose at render rate (60 fps), which removes the
+       visible stepping and the small shake, and follows quickly when the card really moves.
+       After tracking loss the anchor simply stops, so the hologram holds its last pose while it fades. */
+    const anchor=new THREE.Group();anchor.name='card-anchor';
+    const aimP=new THREE.Vector3(),tq=new THREE.Quaternion(),ts=new THREE.Vector3();
+    let anchorFresh=true;
+    function followTarget(dt){
+      const t=state.active;if(!t)return;
+      t.object3D.updateMatrixWorld(true);t.object3D.matrixWorld.decompose(aimP,tq,ts);
+      if(!isFinite(aimP.x)||ts.x<=0)return;
+      if(anchorFresh||CFG.smooth<=0){anchor.position.copy(aimP);anchor.quaternion.copy(tq);anchor.scale.copy(ts);anchorFresh=false;return;}
+      const lagCards=anchor.position.distanceTo(aimP)/ts.x;                          /* how far behind the anchor is, in card widths */
+      const lagAngle=2*Math.acos(Math.min(1,Math.abs(anchor.quaternion.dot(tq))));  /* and in radians */
+      const rate=CFG.smooth*(1+lagCards*25+lagAngle*12);                         /* a real move is followed fast; tiny wobble is smoothed */
+      const a=1-Math.exp(-Math.min(rate,120)*dt);
+      anchor.position.lerp(aimP,a);anchor.quaternion.slerp(tq,a);anchor.scale.lerp(ts,a);
+    }
+    function mountOn(){
+      if(anchor.parent!==scene.object3D)scene.object3D.add(anchor);
+      if(holo.parent!==anchor)anchor.add(holo);
+    }
+    function onFound(target){
+      __mark('found');
+      const t=performance.now();
+      if(restarting||pausedHidden)return;  /* a late result from the tracker being replaced */
+      if(state.active&&state.active!==target)return;  /* maxTrack 1: keep the side already shown */
+      const wasFading=state.fadeTarget===0&&state.fade>0&&state.lastSide===target;
+      if(!wasFading)anchorFresh=true;  /* a fresh find snaps; a re-find during the fade glides back */
+      state.active=target;state.lastSide=target;state.fadeTarget=1;
+      mountOn();
+      if(!wasFading&&(state.lostAt<0||t-state.lostAt>CFG.replayIntroAfterMs||state.intro<1)){state.intro=0;state.introStart=t;state.fade=1;}
+      if(wasFading)state.fade=Math.max(state.fade,.6);
+      hideScanning();
+      setStatus(state.turned?'Tap a service for details':'Tap a service · swipe sideways to turn',4500);
+      window.setTimeout(showTurnHint,1400);
+    }
+    function onLost(target){
+      if(state.active!==target)return;
+      const other=targets.find(function(t){return t!==target&&t.dataset.tracked==='true';});
+      if(other){state.active=null;onFound(other);return;}
+      /* the anchor stops at the last pose while the hologram fades, so a quick shake never blinks it */
+      state.active=null;state.fadeTarget=0;state.lostAt=performance.now();state.drag=null;
+      setStatus('Point your camera at the card again');
+    }
+    function dropTracking(silent){contactBar.classList.remove('show');
+      state.active=null;state.fadeTarget=0;state.fade=0;if(holo.parent)holo.parent.remove(holo);anchorFresh=true;
+      if(!silent)showScanning();
+    }
+    targets.forEach(function(target){
+      target.dataset.tracked='false';
+      target.addEventListener('targetFound',function(){target.dataset.tracked='true';onFound(target);});
+      target.addEventListener('targetLost',function(){target.dataset.tracked='false';onLost(target);});
+    });
+
+    /* ---------- details ---------- */
+    const a11yButtons=Array.from(document.querySelectorAll('#a11y-nav [data-service]'));
+    function openDetails(i){
+      if(i<0||i>=SERVICES.length)return;
+      const same=state.detailIndex===i&&state.detailTarget===1;
+      state.detailIndex=i;state.detailTarget=1;setDetail(i);detail.visible=true;panels[i].pulse=1;
+      if(!same)state.detailOpen=Math.min(state.detailOpen,.35);  /* switching services replays a short open */
+      const s=SERVICES[i];srDetails.textContent=s.title+'. '+s.description+' '+s.benefits.join('. ')+'.';
+      setStatus('Tap × to close',2500);
+    }
+    function closeDetails(){if(state.detailTarget===0)return;state.detailTarget=0;srDetails.textContent='Service details closed.';}
+    a11yButtons.forEach(function(b){b.addEventListener('click',function(){openDetails(SERVICES.findIndex(function(s){return s.id===b.dataset.service;}));});});
+    $('#a11y-nav [data-close]').addEventListener('click',closeDetails);
+
+    /* ---------- input: swipe sideways turns the hologram, a tap selects ---------- */
+    const raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2();
+    function pick(clientX,clientY){
+      if(!state.active||!scene.camera||!scene.canvas)return null;
+      const r=scene.canvas.getBoundingClientRect();ndc.set((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1);
+      scene.camera.updateMatrixWorld(true);holo.updateMatrixWorld(true);raycaster.setFromCamera(ndc,scene.camera);
+      const list=[];if(detail.visible&&state.detailTarget===1)list.push(detail);
+      if(state.detailTarget!==1)panels.forEach(function(p){list.push(p.mesh);});else panels.forEach(function(p,i){if(i!==state.detailIndex)list.push(p.mesh);});
+      const hit=raycaster.intersectObjects(list,false)[0];
+      if(hit)return hit;
+      if(logoObj&&raycaster.intersectObject(logoObj,true).length)return {object:{userData:{kind:'logo'}}};
+      return null;
+    }
+    function onTap(x,y){
+      const hit=pick(x,y);
+      if(!hit){if(state.detailTarget===1)closeDetails();return;}
+      const k=hit.object.userData.kind;
+      if(k==='panel')openDetails(hit.object.userData.index);
+      else if(k==='detail'){const uv=hit.uv,c=detailClose;if(c&&uv&&uv.x>=c.u0&&uv.x<=c.u1&&uv.y>=c.v0&&uv.y<=c.v1)closeDetails();}
+      else if(k==='logo'&&state.spinStart<0)state.spinStart=performance.now();
+    }
+    let pillPulse=0;
+    /* two fingers: pinch to scale. One finger: swipe to turn, or tap. A pinch cancels the swipe and any tap until all fingers lift. */
+    const touches=new Map();
+    function fingerGap(){const p=Array.from(touches.values());return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
+    window.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      if(e.target.closest&&e.target.closest('#error-box,#a11y-nav,#contact-bar'))return;
+      if(e.isPrimary){touches.clear();state.pinch=null;}   /* a new first finger means every earlier one has lifted */
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(touches.size===2){if(state.drag&&state.drag.active)state.turnVel=0;state.drag=null;state.pinch={d0:Math.max(30,fingerGap()),z0:state.zoom};return;}
+      if(touches.size>2||state.pinch)return;
+      state.drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:state.turn,active:false,lastX:e.clientX,lastT:performance.now(),vx:0};
+    },true);
+    window.addEventListener('pointermove',function(e){
+      if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(state.pinch&&touches.size>=2){state.userZoom=true;state.zoom=clamp(state.pinch.z0*fingerGap()/state.pinch.d0,.6,2);return;}
+      const d=state.drag;if(!d||e.pointerId!==d.id)return;
+      const dx=e.clientX-d.x,dy=e.clientY-d.y,now=performance.now();
+      if(!d.active){if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.2)return;d.active=true;d.x=e.clientX;d.start=state.turn;}
+      if(!state.active)return;
+      const perPx=(CFG.turnMaxDeg*D2R)/Math.max(160,innerWidth*.55);
+      state.turn=clamp(d.start+(e.clientX-d.x)*perPx,-CFG.turnMaxDeg*D2R,CFG.turnMaxDeg*D2R);
+      d.vx=.6*d.vx+.4*((e.clientX-d.lastX)/Math.max(1,now-d.lastT));d.lastX=e.clientX;d.lastT=now;
+      if(!state.turned&&Math.abs(state.turn)>12*D2R){state.turned=true;hideTurnHint();}
+    },{passive:true});
+    function endDrag(e,cancel){
+      const d=state.drag;if(!d||(e&&e.pointerId!==d.id))return;state.drag=null;
+      if(d.active){state.turnVel=clamp(d.vx*(CFG.turnMaxDeg*D2R)/Math.max(160,innerWidth*.55)*1000*.35,-4,4);return;}  /* hand the flick speed to the spring */
+      if(!cancel&&e&&!(e.target.closest&&e.target.closest('#error-box,#a11y-nav,#contact-bar')))onTap(e.clientX,e.clientY);
+    }
+    function liftFinger(e,cancel){touches.delete(e.pointerId);if(state.pinch){state.drag=null;if(touches.size===0)state.pinch=null;return;}endDrag(e,cancel);}
+    window.addEventListener('pointerup',function(e){liftFinger(e,false);},true);
+    window.addEventListener('pointercancel',function(e){liftFinger(e,true);},true);
+    window.addEventListener('keydown',function(e){
+      if(!state.active)return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){state.turnVel+=(e.key==='ArrowLeft'?-1:1)*2.2;state.turned=true;e.preventDefault();}
+      else if(e.key==='Escape')closeDetails();
+      else if(e.key==='+'||e.key==='=')state.userZoom=true,state.zoom=clamp(state.zoom*1.15,.6,2);
+      else if(e.key==='-')state.userZoom=true,state.zoom=clamp(state.zoom/1.15,.6,2);
+    });
+
+    /* ---------- measured numbers for tuning (?debug=1, and window.__arcard for remote checks) ---------- */
+    let trackCount=0,frameCount=0,lastRate=performance.now();
+    const jitterBuf=[];const tmpV=new THREE.Vector3();
+    const outBuf=[],tmpO=new THREE.Vector3();  /* the same measure on the smoothed pose the visitor sees, sampled every rendered frame */
+    function hookTrackingRate(){
+      targets.forEach(function(t){if(t._rateHooked)return;t._rateHooked=true;t.addEventListener('targetUpdate',function(){
+        if(t!==state.active||!scene.camera)return;trackCount++;
+        /* screen position of the card centre after each tracker update; jitter = RMS of its second difference (ignores steady motion) */
+        t.object3D.updateMatrixWorld(true);tmpV.set(0,0,0).applyMatrix4(t.object3D.matrixWorld).project(scene.camera);
+        jitterBuf.push([tmpV.x*innerWidth/2,tmpV.y*innerHeight/2]);if(jitterBuf.length>40)jitterBuf.shift();
+      });});
+    }
+    function jitterPx(buf){
+      buf=buf||jitterBuf;if(buf.length<6)return 0;let s=0,n=0;
+      for(let i=2;i<buf.length;i++){const ax=buf[i][0]-2*buf[i-1][0]+buf[i-2][0],ay=buf[i][1]-2*buf[i-1][1]+buf[i-2][1];s+=ax*ax+ay*ay;n++;}
+      return Math.sqrt(s/n)/Math.sqrt(6);  /* scaled to the size of a single-sample wobble */
+    }
+    window.__arcard={cfg:CFG,state:state,get fps(){return state.fps;},get trackFps(){return state.trackFps;},get jitter(){return state.jitter;},get jitterShown(){return state.jitterOut||0;},get zoom(){return state.zoomShown;},get timing(){return window.__t;},
+      get tracked(){return !!state.active;},get standDeg(){return state.standDeg;},get turnDeg(){return state.turn/D2R;},get detailOpen(){return state.detailOpen;},
+      get introDone(){return state.intro>=1;},restartTracker:function(){return restartTracker();},get cameraStarted(){return cameraStarted;},openDetails:openDetails,closeDetails:closeDetails,
+      screenRect:function(kind,i){const o=kind==='panel'?panels[i].mesh:kind==='detail'?detail:kind==='pill'?pill:header;return projectRect(o);},
+      closePoint:function(){if(!detailClose||!detail.visible)return null;detail.updateMatrixWorld(true);const v=new THREE.Vector3((detailClose.u0+detailClose.u1)/2-.5,(detailClose.v0+detailClose.v1)/2-.5,0).applyMatrix4(detail.matrixWorld).project(scene.camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight];},
+      get video(){const v=arSystem()&&arSystem().video;return v?v.videoWidth+'x'+v.videoHeight:'';},get renderSize(){const c=scene.canvas;return c?c.width+'x'+c.height:'';}};
+    const corners=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+    function projectRect(mesh){
+      if(!scene.camera||!mesh.visible)return null;mesh.updateMatrixWorld(true);const g=mesh.geometry.parameters,w=g.width/2,h=g.height/2;
+      let l=1e9,t=1e9,r=-1e9,b=-1e9;
+      [[-w,-h],[w,-h],[w,h],[-w,h]].forEach(function(p,i){const v=corners[i].set(p[0],p[1],0).applyMatrix4(mesh.matrixWorld).project(scene.camera);
+        const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);});
+      return {l:Math.round(l),t:Math.round(t),r:Math.round(r),b:Math.round(b)};
+    }
+
+    /* If the visitor holds the phone too close, parts of the hologram leave the screen: say so once in a while (the hologram keeps its real size). */
+    let fitCheckAt=0,offCount=0,fitHintAt=-1e9;
+    /* Big by default, but kept on screen: until the visitor pinches, the cluster shrinks a step when parts leave the screen and grows back toward full size when there is room. */
+    function checkFit(now){
+      if(now-fitCheckAt<(state.userZoom?600:300)||!state.active||state.intro<1||state.detailTarget===1||state.pinch||state.drag||Math.abs(state.turn)>.04)return;fitCheckAt=now;
+      const parts=panels.map(function(p){return p.mesh;}).concat([header]).map(projectRect).filter(Boolean);
+      if(!parts.length)return;
+      const off=parts.some(function(r){const w=r.r-r.l,h=r.b-r.t;return r.l<-.15*w||r.r>innerWidth+.15*w||r.t<-.15*h||r.b>innerHeight+.15*h;});
+      const roomy=parts.every(function(r){return r.l>innerWidth*.1&&r.r<innerWidth*.9&&r.t>innerHeight*.1&&r.b<innerHeight*.9;});
+      if(!state.userZoom&&Math.abs(state.zoom-state.zoomShown)<.02){
+        if(off&&state.zoom>.6){state.zoom=Math.max(.6,state.zoom*.88);offCount=0;return;}
+        if(roomy&&state.zoom<1){state.zoom=Math.min(1,state.zoom*1.04);return;}
+      }
+      offCount=off?offCount+1:0;
+      if(offCount>=3&&now-fitHintAt>9000){fitHintAt=now;setStatus('Pinch to shrink, or move the phone back, to see all six services',3500);}
+    }
+    /* ---------- per-frame update: runs inside A-Frame's render loop, so the hologram never lags the card ---------- */
+    const camWorld=new THREE.Vector3(),camLocal=new THREE.Vector3();
+    AFRAME.registerComponent('card-hologram',{
+      tick:function(time,dtMs){
+        const dt=Math.min(.05,(dtMs||16)/1000),now=performance.now();
+        frameCount++;
+        if(now-lastRate>=1000){state.fps=frameCount*1000/(now-lastRate);state.trackFps=trackCount*1000/(now-lastRate);state.jitter=jitterPx();state.jitterOut=jitterPx(outBuf);frameCount=0;trackCount=0;lastRate=now;
+          if(CFG.debug){hud.hidden=false;hud.textContent='render '+state.fps.toFixed(0)+' fps   track '+state.trackFps.toFixed(0)+' fps\njitter raw '+state.jitter.toFixed(2)+' px/update  shown '+(state.jitterOut||0).toFixed(2)+' px/frame\nstand '+state.standDeg.toFixed(0)+'°  elev '+(state.elev===null?'-':state.elev.toFixed(0))+'°\ncf '+CFG.filterMinCF+'  beta '+CFG.filterBeta+'  miss '+CFG.missTolerance+'\nvideo '+window.__arcard.video+'  canvas '+window.__arcard.renderSize;}}
+        if(!holo.parent)return;
+        applyLayout();
+        shimmer.value=reduceMotion?0:time/1000;
+
+        /* fade in on found, fade out after loss (then detach) */
+        state.fade+=(state.fadeTarget-state.fade)*clamp01(dt*(state.fadeTarget?14:1000/CFG.lossFadeMs*2.2));
+        if(state.fadeTarget===0&&state.fade<.02){dropTracking(false);return;}
+
+        if(state.active)followTarget(dt);
+        if(state.active&&scene.camera){tmpO.copy(anchor.position).project(scene.camera);outBuf.push([tmpO.x*innerWidth/2,tmpO.y*innerHeight/2]);if(outBuf.length>90)outBuf.shift();}
+        /* viewing angle: the hologram leans back as the phone looks more steeply down, so the text keeps facing the visitor */
+        if(state.active&&scene.camera){
+          scene.camera.getWorldPosition(camWorld);camLocal.copy(camWorld);holo.parent.worldToLocal(camLocal);
+          const e=Math.atan2(camLocal.z,Math.hypot(camLocal.x,camLocal.y))/D2R;
+          if(isFinite(e))state.elev=state.elev===null?e:state.elev+(e-state.elev)*clamp01(dt*2.5);
+        }
+        const targetStand=CFG.stand!==null?CFG.stand:clamp(90-.5*clamp(state.elev===null?40:state.elev,0,90),45,90);
+        state.standDeg+=(targetStand-state.standDeg)*clamp01(dt*3);
+        stand.rotation.x=state.standDeg*D2R;
+
+        /* turn: follows the finger, then a critically damped spring brings it back to face the visitor */
+        if(!(state.drag&&state.drag.active)){const k=38,c=2*Math.sqrt(k);state.turnVel+=(-k*state.turn-c*state.turnVel)*dt;state.turn+=state.turnVel*dt;
+          if(Math.abs(state.turn)<1e-4&&Math.abs(state.turnVel)<1e-3){state.turn=0;state.turnVel=0;}}
+        turn.rotation.y=state.turn;
+        state.zoomShown+=(state.zoom-state.zoomShown)*clamp01(dt*(state.pinch?30:12));
+        turn.scale.setScalar(layout.scale*state.zoomShown);
+        checkFit(now);
+
+        /* entrance: rings, then the logo rises, the centre panel appears and the wings unfold from behind it */
+        if(state.intro<1)state.intro=reduceMotion?1:clamp01((now-state.introStart)/1250);
+        const it=state.intro,iRing=easeOut(span(it,0,.35)),iLogo=easeOutBack(span(it,.08,.5)),iCenter=easeOut(span(it,.3,.62)),iWing=easeOut(span(it,.42,.95)),iHead=easeOut(span(it,.6,.9)),iPill=easeOut(span(it,.7,1));
+
+        /* details: the tapped panel comes forward as the details sheet; the other two dim and fold back */
+        state.detailOpen+=(state.detailTarget-state.detailOpen)*clamp01(dt*9);
+        if(state.detailTarget===0&&state.detailOpen<.01){state.detailOpen=0;detail.visible=false;}
+        const dOpen=easeOut(state.detailOpen);
+
+        const fade=state.fade;
+        rings.scale.setScalar(.6+.4*iRing);ringBGroup.rotation.z=reduceMotion?0:-time/1000*.52;ringA.rotation.z=reduceMotion?0:time/1000*.18;
+        glow.material.opacity=fade*iRing*(.85+(reduceMotion?0:.15*Math.sin(time/700)));
+        fxTime.value=reduceMotion?0:time/1000;fxFade.value=fade*iRing;
+        rings.getWorldScale(fxScaleV);sparkMat.uniforms.uScale.value=fxScaleV.x;if(scene.renderer){scene.renderer.getDrawingBufferSize(fxBuf);sparkMat.uniforms.uPx.value=fxBuf.y/2;}
+        ringB.material.color.setHSL(.12+.015*Math.sin(time/900),.75,.6+.08*Math.sin(time/450));
+        ringA.material.opacity=.75*fade*iRing;ringB.material.opacity=.9*fade*iRing;veilMat.opacity=.5*fade*iRing;borderMat.opacity=fade*iRing;
+
+        /* logo: rises out of the card and floats; shrinks down while details are open so nothing overlaps */
+        const bob=reduceMotion?0:Math.sin(time/1200*Math.PI)*.012;
+        let spin=0;if(state.spinStart>=0){const s=clamp01((now-state.spinStart)/900);spin=easeOut(s)*Math.PI*2;if(s>=1)state.spinStart=-1;}
+        const ls=LOGO.scale*lerp(.55,1,iLogo)*lerp(1,.5,dOpen);
+        logoWrap.scale.setScalar(Math.max(.001,ls));logoWrap.position.set(0,lerp(0,LOGO.y,iLogo)+bob-.05*dOpen,lerp(0,-.05,dOpen));
+        logoWrap.rotation.y=(reduceMotion?0:time/1000*BRAND.logoSpin)+spin;   /* slow constant turn; a tap adds one quick full turn */
+        const lo=fade*clamp01(iLogo*1.4);emblemMat.opacity=lo;
+        logoMats.forEach(function(m){const t=lo<.999;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true;}m.opacity=lo;});
+
+        /* the six panels: centre column first, then the side panels swing out from behind it onto the arc */
+        panels.forEach(function(p,i){
+          const sel=state.detailIndex===i,dim=sel?0:dOpen,side=p.col!==0;
+          p.pulse=Math.max(0,p.pulse-dt*3);
+          const shown=side?iWing:iCenter,ang=p.col*ARC.deg*D2R*(side?iWing:1);
+          p.hinge.position.x=ARC.r*Math.sin(ang);p.hinge.position.z=ARC.r*(1-Math.cos(ang))-(side?.04:.06)*dim;p.hinge.rotation.y=-ang;
+          p.hinge.scale.setScalar((side?1:lerp(.8,1,iCenter))*(1+.06*Math.sin(p.pulse*Math.PI)));
+          p.mat.opacity=fade*shown*lerp(1,sel?.0:.22,dOpen);p.plate.material.opacity=p.mat.opacity;
+          p.mesh.visible=p.mat.opacity>.01;
+        });
+        headerMat.opacity=fade*iHead*lerp(1,.35,dOpen);headerPlate.material.opacity=headerMat.opacity;headerPlate.visible=headerMat.opacity>.01;updateFrost();header.position.y=HEADER_Y()+(1-iHead)*.05;
+        pillPulse=Math.max(0,pillPulse-dt*3);
+        pill.visible=false;contactBar.classList.toggle('show',fade>.5&&iPill>.5);   /* the 3D pill is not used; contacts are HTML buttons */pill.position.y=.085+(1-iPill)*-.03;pill.scale.setScalar(1+.05*Math.sin(pillPulse*Math.PI));
+        if(detail.visible){
+          detailMat.opacity=fade*dOpen;
+          const grow=lerp(.86,1,dOpen);
+          detail.position.set(0,DETAIL_POS.y,lerp(-.2,DETAIL_POS.z,dOpen));detail.scale.set(DETAIL.w*grow,(detail.userData.h||1)*grow,1);
+        }
+      }
+    });
+    scene.setAttribute('card-hologram','');
+
+    /* ---------- start ---------- */
+    function capPixelRatio(){if(scene.renderer){scene.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,CFG.maxDpr));if(scene.resize)scene.resize();}}
+    function boot(){
+      __mark('sceneLoaded');
+      capPixelRatio();
+      const r=scene.renderer;if(r){const a=r.capabilities.getMaxAnisotropy();[...panels.map(function(p){return p.tex;}),headerTex,pillTex,detailTex].forEach(function(t){t.anisotropy=Math.min(8,a);});}
+      /* a clear message if the card target file has not been added yet */
+      fetch('./targets.mind',{method:'HEAD',cache:'no-store'}).then(function(r){
+        if(r.ok){startCamera();return;}
+        errorMessage.textContent='The card target (targets.mind) is missing. Compile it from a-creation-card-back.jpg and put it next to index.html.';
+        retryButton.disabled=true;errorBox.hidden=false;setStatus('Card target missing');
+      },function(){startCamera();});
+    }
+    prepareCamera();
+    paintAll();
+    /* the font stylesheet loads without blocking the page, so wait for it before asking for the faces, then repaint the panels */
+    const fontSheet=new Promise(function(r){const l=document.querySelector('link[href*="Poppins"]');if(!l||l.media==='all')r();else{l.addEventListener('load',r,{once:true});l.addEventListener('error',r,{once:true});}});
+    const fontLoads=fontSheet.then(function(){return Promise.all(['500 54px Poppins','400 38px Poppins','300 50px Poppins','600 58px Poppins'].map(function(f){return document.fonts?document.fonts.load(f):Promise.resolve();}));});
+    Promise.race([fontLoads,new Promise(function(r){setTimeout(r,3500);})]).then(function(){__mark('fonts');fontsReady=true;paintAll();});
+    if(scene.hasLoaded)boot();else scene.addEventListener('loaded',boot,{once:true});
+  })();
+  </script>
+</body>
+</html>
