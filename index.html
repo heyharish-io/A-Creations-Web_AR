@@ -10,7 +10,7 @@
     window.__earlyCam=null;
     (function(){try{
       if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
-      const r=new URLSearchParams(location.search).get('res');
+      const r=new URLSearchParams(location.search).get('res')||'720';  /* 720p by default: sharper card = faster find, tracks from further away */
       const size=r==='1080'?{width:{ideal:1920},height:{ideal:1080}}:r==='720'?{width:{ideal:1280},height:{ideal:720}}:{};
       try{navigator.permissions.query({name:'camera'}).then(function(p){window.__camPerm=p.state;},function(){});}catch(e){}
       __mark('camAsk');
@@ -168,7 +168,7 @@
   <div id="hud" hidden></div>
 
   <a-scene id="ar-scene"
-    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; uiLoading: no; uiError: no; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 100; warmupTolerance: 5; missTolerance: 10"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; uiLoading: no; uiError: no; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 100; warmupTolerance: 3; missTolerance: 20"
     color-space="sRGB" renderer="colorManagement: true; physicallyCorrectLights: true; alpha: true; antialias: true"
     xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" loading-screen="enabled: false">
     <a-light type="ambient" color="#fff6e8" intensity="1.05"></a-light>
@@ -193,18 +193,18 @@
        above them, and the 3D gold "A" logo stands over the card and turns slowly.
        Contact actions (call, WhatsApp, Instagram, email, location) are fixed HTML buttons in the thumb zone.
        Swipe left/right to turn the hologram; it eases back to face you. Tap a panel for its details.
-       URL settings for on-device tuning: ?cf=0.0005&beta=100&miss=10&warm=5&smooth=18&dpr=2&aa=1&res=720&stand=70&debug=1
+       URL settings for on-device tuning: ?cf=0.0005&beta=100&miss=20&warm=3&smooth=18&dpr=2&aa=1&res=720&stand=70&debug=1
        ------------------------------------------------------------------ */
     const Q=new URLSearchParams(location.search);
     const num=function(k,d){const v=parseFloat(Q.get(k));return isFinite(v)?v:d;};
     const CFG={
       filterMinCF:num('cf',0.0005),   /* MindAR one-euro filter: lower = steadier when still (MindAR default 0.001) */
       filterBeta:num('beta',100),     /* higher = less lag when the card moves fast (MindAR default 1000) */
-      missTolerance:num('miss',10),   /* camera frames the card may be missed before it counts as lost */
-      warmupTolerance:num('warm',5),  /* frames of agreement before the card counts as found */
+      missTolerance:num('miss',20),   /* camera frames the card may be missed before it counts as lost (holds the hologram through short misses) */
+      warmupTolerance:num('warm',3),  /* frames of agreement before the card counts as found (lower = appears sooner) */
       maxDpr:num('dpr',2),            /* render resolution cap (device pixels per CSS pixel) */
       antialias:Q.get('aa')!=='0',
-      res:Q.get('res'),               /* '720' or '1080' asks the camera for a sharper stream; default = browser default */
+      res:Q.get('res')||'720',        /* camera stream: '720' (default), '1080', or 'auto' = browser default (often 640x480) */
       stand:Q.has('stand')?num('stand',70):null,  /* fixed hologram angle from the card (degrees); default follows the viewing angle */
       smooth:num('smooth',18),     /* render-rate pose smoothing (per second); 0 = off */
       debug:Q.has('debug'),
@@ -214,6 +214,9 @@
     const scene=document.querySelector('#ar-scene');
     /* apply tracking settings before the scene initialises MindAR, and turn antialiasing off if asked */
     scene.setAttribute('mindar-image',{filterMinCF:CFG.filterMinCF,filterBeta:CFG.filterBeta,missTolerance:CFG.missTolerance,warmupTolerance:CFG.warmupTolerance});
+    /* A/B test on the real card: ?target=alt loads targets-alt.mind (compiled from a shadow-lifted copy of the
+       card back; locked faster in simulator tests, not yet proven on the printed card). Default stays targets.mind. */
+    if(Q.get('target')==='alt')scene.setAttribute('mindar-image','imageTargetSrc','./targets-alt.mind');
     if(!CFG.antialias)scene.setAttribute('renderer','antialias',false);
 
     const $=function(s){return document.querySelector(s);};
